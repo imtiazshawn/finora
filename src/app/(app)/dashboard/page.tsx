@@ -1,0 +1,98 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Mic, Wallet } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, EmptyState } from "@/components/ui/misc";
+import { IncomeVsExpense, SpendingTrend } from "@/components/charts/charts";
+import { PeriodPanel } from "@/components/dashboard/period-panel";
+import { InsightsCard } from "@/components/dashboard/insights-card";
+import { TransactionList } from "@/components/transactions/transaction-list";
+import { requireUser } from "@/server/auth/session";
+import { listAccounts, totalBalance } from "@/server/services/accounts";
+import { listCategories } from "@/server/services/categories";
+import { getDashboardAnalytics } from "@/server/services/analytics";
+import { listTransactions, serializeTransaction } from "@/server/services/transactions";
+import { formatDay, todayIn } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+
+export const metadata: Metadata = { title: "Home" };
+
+export default async function DashboardPage() {
+  const user = await requireUser();
+  const today = todayIn(user.timezone);
+  const [accounts, categories, analytics, recent] = await Promise.all([
+    listAccounts(user.id),
+    listCategories(user.id),
+    getDashboardAnalytics(user.id, today),
+    listTransactions(user.id, { take: 6 }),
+  ]);
+  const total = totalBalance(accounts);
+  const first = user.name.split(" ")[0];
+
+  if (accounts.length === 0) {
+    return (
+      <>
+        <PageHeader title={`Welcome, ${first}`} subtitle="Two minutes to get set up." />
+        <Card>
+          <EmptyState
+            icon={<Wallet className="size-5" />}
+            title="Start with an account"
+            body="Add where your money lives — Cash, bKash, a bank. Then you can just speak your expenses."
+            action={<Button asChild size="lg"><Link href="/accounts">Add your first account</Link></Button>}
+          />
+        </Card>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title={`Hi, ${first}`} subtitle={formatDay(today, { weekday: "long", day: "numeric", month: "long" })} />
+
+      <Card className="mb-5 overflow-hidden animate-rise">
+        <div className="relative bg-ink p-6 text-ink-foreground">
+          <div className="absolute -right-10 -top-16 size-56 rounded-full bg-primary/40 blur-3xl" aria-hidden />
+          <p className="relative text-xs font-medium uppercase tracking-wider opacity-60">Total balance</p>
+          <p className="num relative mt-2 text-[2.6rem] font-semibold leading-none tracking-tight md:text-5xl">{formatMoney(total, user.currency)}</p>
+          <ul className="relative -mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+            {accounts.map((a) => (
+              <li key={a.id} className="shrink-0 rounded-xl bg-white/10 px-3.5 py-2 backdrop-blur">
+                <p className="text-[11px] opacity-60">{a.name}</p>
+                <p className="num text-sm font-semibold">{formatMoney(a.balance, user.currency)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="p-5 animate-rise"><PeriodPanel week={analytics.week} month={analytics.month} currency={user.currency} /></Card>
+        <Card className="p-5 animate-rise"><SpendingTrend series={analytics.series} currency={user.currency} /></Card>
+        <Card className="p-5 animate-rise"><IncomeVsExpense points={analytics.series.month} currency={user.currency} /></Card>
+        <Card className="p-5 animate-rise"><InsightsCard /></Card>
+      </div>
+
+      <section className="mt-8">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight">Recent activity</h2>
+          <Link href="/transactions" className="text-sm text-muted-foreground hover:text-foreground">View all</Link>
+        </div>
+        {recent.items.length === 0 ? (
+          <Card>
+            <EmptyState icon={<Mic className="size-5" />} title="No transactions yet" body="Tap the mic and say something like “৫০ টাকা রিকশা ভাড়া ক্যাশ দিয়ে”." action={<Button asChild><Link href="/add">Add your first</Link></Button>} />
+          </Card>
+        ) : (
+          <TransactionList
+            initial={recent.items.map(serializeTransaction)}
+            nextCursor={null}
+            accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
+            categories={categories}
+            currency={user.currency}
+            today={today}
+          />
+        )}
+      </section>
+    </>
+  );
+}

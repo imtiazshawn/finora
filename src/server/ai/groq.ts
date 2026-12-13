@@ -1,0 +1,53 @@
+import "server-only";
+import { AppError } from "@/server/services/errors";
+
+// GROQ_BASE_URL is optional (proxies / local testing); defaults to Groq.
+const endpoint = () => `${process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1"}/chat/completions`;
+
+type Message = { role: "system" | "user"; content: string };
+
+/**
+ * Calls Groq's OpenAI-compatible chat endpoint in JSON mode and returns the
+ * parsed JSON object. Runs server-side only; the key never reaches the browser.
+ */
+export async function groqJson(messages: Message[], opts: { maxTokens?: number; temperature?: number } = {}): Promise<unknown> {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new AppError("AI is not configured yet. Add GROQ_API_KEY on the server.");
+  const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+
+  let res: Response;
+  try {
+    res = await fetch(endpoint(), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: opts.temperature ?? 0,
+        max_tokens: opts.maxTokens ?? 1500,
+        response_format: { type: "json_object" },
+      }),
+      signal: AbortSignal.timeout(25_000),
+      cache: "no-store",
+    });
+  } catch (e) {
+    console.error("[groq] network error", (e as Error).name);
+    throw new AppError("Couldn't reach the AI service. Check your connection and try again.");
+  }
+
+  if (!res.ok) {
+    console.error("[groq] HTTP", res.status);
+    if (res.status === 401) throw new AppError("The AI service rejected the API key.");
+    if (res.status === 429) throw new AppError("The AI service is busy right now. Please try again in a moment.");
+    throw new AppError("The AI service returned an error. Please try again.");
+  }
+
+  const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const content = body.choices?.[0]?.message?.content;
+  if (!content) throw new AppError("The AI returned an empty response. Please try again.");
+  try {
+    return JSON.parse(content);
+  } catch {
+    throw new AppError("The AI returned an unreadable response. Please try again.");
+  }
+}

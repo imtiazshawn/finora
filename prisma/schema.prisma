@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountType {
+  CASH
+  BANK
+  MOBILE_WALLET
+  CARD
+  OTHER
+}
+
+enum TransactionType {
+  EXPENSE
+  INCOME
+  TRANSFER
+}
+
+enum CategoryKind {
+  EXPENSE
+  INCOME
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  currency     String   @default("BDT")
+  timezone     String   @default("Asia/Dhaka")
+  createdAt    DateTime @default(now())
+
+  accounts       Account[]
+  categories     Category[]
+  transactions   Transaction[]
+  submissionKeys SubmissionKey[]
+}
+
+model Account {
+  id             String      @id @default(cuid())
+  userId         String
+  name           String
+  type           AccountType @default(CASH)
+  // openingBalance never changes after creation unless the user edits it;
+  // balance is maintained transactionally on every ledger change.
+  openingBalance Decimal     @default(0) @db.Decimal(14, 2)
+  balance        Decimal     @default(0) @db.Decimal(14, 2)
+  archived       Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outgoing     Transaction[] @relation("TxAccount")
+  incoming     Transaction[] @relation("TxToAccount")
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Category {
+  id        String       @id @default(cuid())
+  userId    String
+  name      String
+  kind      CategoryKind @default(EXPENSE)
+  color     String       @default("#6366f1")
+  createdAt DateTime     @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([userId, kind, name])
+  @@index([userId])
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  type        TransactionType
+  amount      Decimal         @db.Decimal(14, 2)
+  description String          @default("")
+  categoryId  String?
+  // Source account for expense/transfer, destination for income.
+  accountId   String
+  // Destination account, only for TRANSFER.
+  toAccountId String?
+  date        DateTime        @db.Date
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  account   Account   @relation("TxAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  toAccount Account?  @relation("TxToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+
+  @@index([userId, date])
+  @@index([accountId])
+  @@index([toAccountId])
+}
+
+// Idempotency: a confirmed batch is recorded once; replays are rejected.
+model SubmissionKey {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+}

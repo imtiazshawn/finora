@@ -1,26 +1,114 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f7f5;
+  --foreground: #0e1116;
+  --card: #ffffff;
+  --card-foreground: #0e1116;
+  --muted: #efefec;
+  --muted-foreground: #6b7078;
+  --border: #e6e6e1;
+  --input: #dcdcd6;
+  --ring: #3d5afe;
+  --primary: #3d5afe;
+  --primary-foreground: #ffffff;
+  --ink: #0e1116;
+  --ink-foreground: #ffffff;
+  --success: #0f9d6b;
+  --success-soft: #e3f6ee;
+  --danger: #e5484d;
+  --danger-soft: #fdecec;
+  --warning: #d98a00;
+  --shadow-card: 0 1px 0 rgb(14 17 22 / 0.03), 0 1px 2px rgb(14 17 22 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(14 17 22 / 0.18), 0 2px 6px rgb(14 17 22 / 0.06);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0a0b0f;
+  --foreground: #eceef2;
+  --card: #12141a;
+  --card-foreground: #eceef2;
+  --muted: #1a1d25;
+  --muted-foreground: #8b909c;
+  --border: #22252e;
+  --input: #2c303b;
+  --ring: #6d84ff;
+  --primary: #6d84ff;
+  --primary-foreground: #0a0b0f;
+  --ink: #eceef2;
+  --ink-foreground: #0a0b0f;
+  --success: #2fd197;
+  --success-soft: #0f2a21;
+  --danger: #ff6b70;
+  --danger-soft: #2b1416;
+  --warning: #f2b035;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-geist-sans), "Noto Sans Bengali Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pulse-ring: pulse-ring 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-sheet-in: sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--danger) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 18px transparent; } }
+
+@layer base {
+  * { border-color: var(--border); }
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
   }
+  ::selection { background: color-mix(in oklab, var(--primary) 25%, transparent); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  input, select, textarea { font-size: 16px; } /* prevents iOS zoom */
+  @media (min-width: 768px) { input, select, textarea { font-size: 14px; } }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility num { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+@utility pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Chart palette: reference categorical slots 1–2, stepped per mode. */
+:root { --series-1: #257de0; --series-2: #f47230; --grid: #e6e6e1; }
+.dark { --series-1: #338ced; --series-2: #e76624; --grid: #22252e; }

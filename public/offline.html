@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline · Finora</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f7f7f5;--fg:#0e1116;--mut:#6b7078;--card:#fff;--bd:#e6e6e1}
+  @media (prefers-color-scheme:dark){:root{--bg:#0a0b0f;--fg:#eceef2;--mut:#8b909c;--card:#12141a;--bd:#22252e}}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;text-align:center}
+  .c{max-width:340px}.i{width:56px;height:56px;border-radius:18px;background:var(--card);border:1px solid var(--bd);display:grid;place-items:center;margin:0 auto 20px;font-size:26px}
+  h1{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}p{color:var(--mut);line-height:1.55;margin:0 0 24px;font-size:15px}
+  button{background:var(--fg);color:var(--bg);border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}
+</style></head>
+<body><div class="c"><div class="i">📡</div><h1>You're offline</h1>
+<p>Finora needs a connection to show your balances. For your security, financial data is never stored for offline use.</p>
+<button onclick="location.reload()">Try again</button></div></body></html>
