@@ -38,8 +38,8 @@
   --ring: #6d84ff;
   --primary: #6d84ff;
   --primary-foreground: #0a0b0f;
-  --ink: #eceef2;
-  --ink-foreground: #0a0b0f;
+  --ink: #1a1d25;
+  --ink-foreground: #eceef2;
   --success: #2fd197;
   --success-soft: #0f2a21;
   --danger: #ff6b70;
@@ -99,6 +99,9 @@
   ::selection { background: color-mix(in oklab, var(--primary) 25%, transparent); }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   input, select, textarea { font-size: 16px; } /* prevents iOS zoom */
+  select, option { background-color: var(--card); color: var(--foreground); }
+  button:not(:disabled), a[href], select:not(:disabled), summary, [role="button"] { cursor: pointer; }
+  button:disabled, select:disabled { cursor: not-allowed; }
   @media (min-width: 768px) { input, select, textarea { font-size: 14px; } }
 }
 
