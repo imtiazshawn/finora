@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mic, Wallet } from "lucide-react";
+import { ArrowRight, Bot, Mic, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/misc";
@@ -17,6 +17,26 @@ import { formatDay, todayIn } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Home" };
+
+function AssistantShortcut() {
+  return (
+    <Link href="/finance/assistant" className="group mb-5 block">
+      <Card className="flex items-center gap-3 border-primary/15 p-4 transition-colors hover:border-primary/40 hover:bg-muted/30 sm:gap-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <Bot className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">Ask your AI financial assistant</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">Get answers using your accounts and spending history.</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
+          <span className="hidden sm:inline">Start chat</span>
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+        </span>
+      </Card>
+    </Link>
+  );
+}
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -43,6 +63,7 @@ export default async function DashboardPage() {
             action={<Button asChild size="lg"><Link href="/accounts">Add your first account</Link></Button>}
           />
         </Card>
+        <AssistantShortcut />
       </>
     );
   }
@@ -66,6 +87,7 @@ export default async function DashboardPage() {
           </ul>
         </div>
       </Card>
+      <AssistantShortcut />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 animate-rise"><PeriodPanel week={analytics.week} month={analytics.month} currency={user.currency} /></Card>

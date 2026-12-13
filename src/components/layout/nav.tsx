@@ -13,6 +13,8 @@ const items = [
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
+const bottomItems = items.filter(({ href }) => href !== "/settings");
+
 function useActive() {
   const pathname = usePathname();
   return (href: string) => pathname === href || pathname.startsWith(href + "/");
@@ -59,8 +61,8 @@ export function SpeakButtonDesktop() {
 
 export function BottomNav() {
   const active = useActive();
-  const left = items.slice(0, 2);
-  const right = items.slice(2);
+  const left = bottomItems.slice(0, 2);
+  const right = bottomItems.slice(2);
   const link = ({ href, label, icon: Icon }: (typeof items)[number]) => (
     <Link
       key={href}
