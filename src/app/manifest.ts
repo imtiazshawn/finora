@@ -13,10 +13,16 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#f7f7f5",
     categories: ["finance", "productivity"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/pwa-icons/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/pwa-icons/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/pwa-icons/icons/maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/pwa-icons/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    shortcuts: [{ name: "Add expense", short_name: "Add", url: "/add", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] }],
+    shortcuts: [{
+      name: "Add expense",
+      short_name: "Add",
+      url: "/add",
+      icons: [{ src: "/pwa-icons/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    }],
   };
 }

@@ -2,9 +2,18 @@
  * Security rule: financial data is NEVER cached. Only static, non-sensitive assets
  * (framework bundles, icons, the offline page) are stored. Pages, server actions
  * and API calls always go to the network; if a navigation fails we show /offline.html. */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `Finora-static-${VERSION}`;
-const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
+const PRECACHE = [
+  "/offline.html",
+  "/finora_logo.png",
+  "/pwa-icons/favicon.ico",
+  "/pwa-icons/apple-touch-icon.png",
+  "/pwa-icons/icons/icon-192.png",
+  "/pwa-icons/icons/icon-512.png",
+  "/pwa-icons/icons/maskable-192.png",
+  "/pwa-icons/icons/maskable-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -27,7 +36,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const isStatic = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/");
+  const isStatic = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icons/") || url.pathname === "/finora_logo.png";
   if (isStatic) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
