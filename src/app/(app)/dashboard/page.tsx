@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/misc";
 import { IncomeVsExpense, SpendingTrend } from "@/components/charts/charts";
 import { PeriodPanel } from "@/components/dashboard/period-panel";
-import { InsightsCard } from "@/components/dashboard/insights-card";
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { requireUser } from "@/server/auth/session";
 import { listAccounts, totalBalance } from "@/server/services/accounts";
 import { listCategories } from "@/server/services/categories";
 import { getDashboardAnalytics } from "@/server/services/analytics";
+import { getProactiveFinancialInsights } from "@/server/services/finance-queries";
 import { listTransactions, serializeTransaction } from "@/server/services/transactions";
 import { formatDay, todayIn } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -21,11 +21,12 @@ export const metadata: Metadata = { title: "Home" };
 export default async function DashboardPage() {
   const user = await requireUser();
   const today = todayIn(user.timezone);
-  const [accounts, categories, analytics, recent] = await Promise.all([
+  const [accounts, categories, analytics, recent, financialInsights] = await Promise.all([
     listAccounts(user.id),
     listCategories(user.id),
     getDashboardAnalytics(user.id, today),
     listTransactions(user.id, { take: 6 }),
+    getProactiveFinancialInsights(user.id, today),
   ]);
   const total = totalBalance(accounts);
   const first = user.name.split(" ")[0];
@@ -70,7 +71,26 @@ export default async function DashboardPage() {
         <Card className="p-5 animate-rise"><PeriodPanel week={analytics.week} month={analytics.month} currency={user.currency} /></Card>
         <Card className="p-5 animate-rise"><SpendingTrend series={analytics.series} currency={user.currency} /></Card>
         <Card className="p-5 animate-rise"><IncomeVsExpense points={analytics.series.month} currency={user.currency} /></Card>
-        <Card className="p-5 animate-rise"><InsightsCard /></Card>
+        <Card className="p-5 animate-rise">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold tracking-tight">Financial insights</h3>
+            <Link href="/finance/insights" className="text-xs font-medium text-primary hover:underline">View all</Link>
+          </div>
+          {financialInsights.insights.length ? (
+            <ul className="space-y-3">
+              {financialInsights.insights.slice(0, 2).map((insight) => (
+                <li key={insight.id} className="rounded-xl border border-border p-3">
+                  <p className="text-sm font-medium">{insight.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{insight.body}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {financialInsights.enoughData ? "No notable spending patterns detected right now." : "Record more income and expenses to unlock meaningful insights."}
+            </p>
+          )}
+        </Card>
       </div>
 
       <section className="mt-8">

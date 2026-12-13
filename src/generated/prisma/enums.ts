@@ -35,3 +35,12 @@ export const CategoryKind = {
 } as const
 
 export type CategoryKind = (typeof CategoryKind)[keyof typeof CategoryKind]
+
+
+export const RecurrenceFrequency = {
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+  YEARLY: 'YEARLY'
+} as const
+
+export type RecurrenceFrequency = (typeof RecurrenceFrequency)[keyof typeof RecurrenceFrequency]

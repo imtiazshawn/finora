@@ -55,7 +55,12 @@ export const ModelName = {
   Account: 'Account',
   Category: 'Category',
   Transaction: 'Transaction',
-  SubmissionKey: 'SubmissionKey'
+  SubmissionKey: 'SubmissionKey',
+  MonthlyBudget: 'MonthlyBudget',
+  SavingsGoal: 'SavingsGoal',
+  Debt: 'Debt',
+  DebtPayment: 'DebtPayment',
+  RecurringExpense: 'RecurringExpense'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -138,6 +143,83 @@ export const SubmissionKeyScalarFieldEnum = {
 } as const
 
 export type SubmissionKeyScalarFieldEnum = (typeof SubmissionKeyScalarFieldEnum)[keyof typeof SubmissionKeyScalarFieldEnum]
+
+
+export const MonthlyBudgetScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  categoryId: 'categoryId',
+  month: 'month',
+  amount: 'amount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MonthlyBudgetScalarFieldEnum = (typeof MonthlyBudgetScalarFieldEnum)[keyof typeof MonthlyBudgetScalarFieldEnum]
+
+
+export const SavingsGoalScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  accountId: 'accountId',
+  name: 'name',
+  targetAmount: 'targetAmount',
+  deadline: 'deadline',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SavingsGoalScalarFieldEnum = (typeof SavingsGoalScalarFieldEnum)[keyof typeof SavingsGoalScalarFieldEnum]
+
+
+export const DebtScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  accountId: 'accountId',
+  name: 'name',
+  lender: 'lender',
+  originalAmount: 'originalAmount',
+  outstandingAmount: 'outstandingAmount',
+  monthlyPayment: 'monthlyPayment',
+  dueDay: 'dueDay',
+  startDate: 'startDate',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DebtScalarFieldEnum = (typeof DebtScalarFieldEnum)[keyof typeof DebtScalarFieldEnum]
+
+
+export const DebtPaymentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  debtId: 'debtId',
+  accountId: 'accountId',
+  transactionId: 'transactionId',
+  amount: 'amount',
+  paidAt: 'paidAt',
+  createdAt: 'createdAt'
+} as const
+
+export type DebtPaymentScalarFieldEnum = (typeof DebtPaymentScalarFieldEnum)[keyof typeof DebtPaymentScalarFieldEnum]
+
+
+export const RecurringExpenseScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  accountId: 'accountId',
+  categoryId: 'categoryId',
+  name: 'name',
+  amount: 'amount',
+  frequency: 'frequency',
+  nextDate: 'nextDate',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RecurringExpenseScalarFieldEnum = (typeof RecurringExpenseScalarFieldEnum)[keyof typeof RecurringExpenseScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -74,6 +74,12 @@ export async function deleteAccount(userId: string, id: string) {
   if (!acc) throw new AppError("Account not found", "NOT_FOUND");
   const used = await prisma.transaction.count({ where: { userId, OR: [{ accountId: id }, { toAccountId: id }] } });
   if (used > 0) throw new AppError("This account has transactions. Archive it instead to keep your history.", "CONFLICT");
+  const [goals, debts, recurring] = await Promise.all([
+    prisma.savingsGoal.count({ where: { userId, accountId: id } }),
+    prisma.debt.count({ where: { userId, accountId: id } }),
+    prisma.recurringExpense.count({ where: { userId, accountId: id } }),
+  ]);
+  if (goals + debts + recurring > 0) throw new AppError("This account is linked to a financial plan. Remove or move that plan before deleting the account.", "CONFLICT");
   await prisma.account.delete({ where: { id } });
 }
 

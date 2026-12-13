@@ -42,3 +42,28 @@ export type Transaction = Prisma.TransactionModel
  * 
  */
 export type SubmissionKey = Prisma.SubmissionKeyModel
+/**
+ * Model MonthlyBudget
+ * 
+ */
+export type MonthlyBudget = Prisma.MonthlyBudgetModel
+/**
+ * Model SavingsGoal
+ * 
+ */
+export type SavingsGoal = Prisma.SavingsGoalModel
+/**
+ * Model Debt
+ * 
+ */
+export type Debt = Prisma.DebtModel
+/**
+ * Model DebtPayment
+ * 
+ */
+export type DebtPayment = Prisma.DebtPaymentModel
+/**
+ * Model RecurringExpense
+ * 
+ */
+export type RecurringExpense = Prisma.RecurringExpenseModel

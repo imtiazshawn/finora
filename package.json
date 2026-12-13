@@ -8,12 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "test:ledger": "tsx scripts/test-ledger.ts",
+    "test:finance": "tsx scripts/test-finance.ts",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "postinstall": "prisma generate",
     "typecheck": "tsc --noEmit",
     "test:ai": "tsx scripts/test-ai.ts",
-    "test": "pnpm test:ledger && pnpm test:ai"
+    "test": "pnpm test:ledger && pnpm test:ai && pnpm test:finance"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",

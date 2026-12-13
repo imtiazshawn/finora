@@ -122,6 +122,8 @@ export async function updateTransaction(userId: string, id: string, raw: unknown
   return prisma.$transaction(async (tx) => {
     const old = await tx.transaction.findFirst({ where: { id, userId } });
     if (!old) throw new AppError("Transaction not found", "NOT_FOUND");
+    const debtPayment = await tx.debtPayment.findUnique({ where: { transactionId: id }, select: { id: true } });
+    if (debtPayment) throw new AppError("Edit this repayment from the Debt & EMI planner", "CONFLICT");
 
     // The old rows' accounts may be archived since; allow keeping them unchanged.
     const keep = new Set([old.accountId, ...(old.toAccountId ? [old.toAccountId] : [])]);
@@ -139,6 +141,8 @@ export async function deleteTransaction(userId: string, id: string) {
   return prisma.$transaction(async (tx) => {
     const old = await tx.transaction.findFirst({ where: { id, userId } });
     if (!old) throw new AppError("Transaction not found", "NOT_FOUND");
+    const debtPayment = await tx.debtPayment.findUnique({ where: { transactionId: id }, select: { id: true } });
+    if (debtPayment) throw new AppError("Manage this repayment from the Debt & EMI planner", "CONFLICT");
     await tx.transaction.delete({ where: { id } });
     await applyDeltas(tx, effectDeltas({ type: old.type, amount: old.amount, accountId: old.accountId, toAccountId: old.toAccountId }, -1));
     return { id };
