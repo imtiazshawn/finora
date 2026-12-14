@@ -7,6 +7,8 @@ const endpoint = `${process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1
 const BENGALI_SCRIPT = /[\u0980-\u09ff]/u;
 const GUJARATI_SCRIPT = /[\u0a80-\u0aff]/u;
 const LATIN_SCRIPT = /[a-z]/iu;
+const BENGALI_TRANSCRIPTION_PROMPT =
+  "হুবহু কথ্য বাংলা লিখুন। আর্থিক প্রসঙ্গে টাকা, বাজার, মুরগি, বিকাশ ও পেমেন্ট শব্দ থাকতে পারে। অস্পষ্ট শব্দ বা অঙ্ক অনুমান করে যোগ করবেন না।";
 
 function detectedLanguage(value: string | undefined): DetectedSpeechLanguage {
   const language = value?.toLowerCase();
@@ -22,6 +24,7 @@ async function requestTranscription(file: File, apiKey: string, model: string, l
   form.append("response_format", "verbose_json");
   form.append("temperature", "0");
   if (language) form.append("language", language);
+  if (language === "bn") form.append("prompt", BENGALI_TRANSCRIPTION_PROMPT);
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -57,15 +60,15 @@ export async function transcribeAudio(file: File) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new AppError("Voice transcription isn't configured on the server.");
 
-  const model = process.env.GROQ_TRANSCRIPTION_MODEL || "whisper-large-v3-turbo";
+  const model = process.env.GROQ_TRANSCRIPTION_MODEL || "whisper-large-v3";
   const automatic = await requestTranscription(file, apiKey, model);
   const scriptLanguage = BENGALI_SCRIPT.test(automatic.text) ? "bn" : LATIN_SCRIPT.test(automatic.text) ? "en" : null;
   const language = GUJARATI_SCRIPT.test(automatic.text)
     ? null
     : scriptLanguage === "bn" ? "bn" : detectedLanguage(automatic.language) ?? scriptLanguage;
-  if (language) return { text: automatic.text, language };
+  if (language === "en") return { text: automatic.text, language };
 
-  console.warn("[voice] automatic detection returned an unsupported language; retrying as Bangla");
+  console.warn("[voice] retrying transcription with a Bengali language hint");
   const bangla = await requestTranscription(file, apiKey, model, "bn");
   if (detectedLanguage(bangla.language) === "bn" || BENGALI_SCRIPT.test(bangla.text)) {
     return { text: bangla.text, language: "bn" as const };
