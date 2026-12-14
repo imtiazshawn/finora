@@ -34,7 +34,7 @@ export async function generateInsightsAction(): Promise<InsightsResult> {
   const user = await requireUser();
   if (!rateLimit(`ai-insights:${user.id}`, 6, 60_000)) return { ok: false, error: "Please wait a moment before asking again." };
   try {
-    return { ok: true, insights: await generateInsights(user.id, user.timezone) };
+    return { ok: true, insights: await generateInsights(user.id, user.timezone, user.language === "bn" ? "bn" : "en") };
   } catch (e) {
     if (e instanceof AppError) return { ok: false, error: e.message };
     console.error("[generateInsightsAction]", e);

@@ -39,6 +39,7 @@ model User {
   passwordHash String
   currency     String   @default("BDT")
   timezone     String   @default("Asia/Dhaka")
+  language     String   @default("en")
   createdAt    DateTime @default(now())
 
   accounts       Account[]

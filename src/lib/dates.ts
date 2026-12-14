@@ -29,12 +29,12 @@ export function startOfWeek(iso: string): string {
   return addDays(iso, -dow);
 }
 
-export function formatDay(iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) {
-  return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(toDbDate(iso));
+export function formatDay(iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" }).format(toDbDate(iso));
 }
 
-export function relativeDayLabel(iso: string, today: string): string {
-  if (iso === today) return "Today";
-  if (iso === addDays(today, -1)) return "Yesterday";
-  return formatDay(iso, { weekday: "short", day: "numeric", month: "short" });
+export function relativeDayLabel(iso: string, today: string, locale = "en-GB"): string {
+  if (iso === today) return locale === "bn-BD" ? "আজ" : "Today";
+  if (iso === addDays(today, -1)) return locale === "bn-BD" ? "গতকাল" : "Yesterday";
+  return formatDay(iso, { weekday: "short", day: "numeric", month: "short" }, locale);
 }

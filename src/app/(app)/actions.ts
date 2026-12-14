@@ -6,6 +6,8 @@ import { AppError } from "@/server/services/errors";
 import * as accounts from "@/server/services/accounts";
 import * as txs from "@/server/services/transactions";
 import { batchSchema } from "@/lib/validators";
+import { languageSchema } from "@/lib/validators";
+import { prisma } from "@/server/db/prisma";
 
 export type ActionResult<T = undefined> = ({ ok: true } & (T extends undefined ? object : { data: T })) | { ok: false; error: string; duplicate?: boolean };
 
@@ -46,6 +48,20 @@ export async function updateTransactionAction(id: string, input: unknown) {
 }
 export async function deleteTransactionAction(id: string) {
   return run((u) => txs.deleteTransaction(u, id));
+}
+
+export async function updateLanguageAction(language: unknown) {
+  const parsed = languageSchema.safeParse(language);
+  if (!parsed.success) return { ok: false as const, error: "Choose English or Bangla." };
+  const user = await requireUser();
+  try {
+    await prisma.user.update({ where: { id: user.id }, data: { language: parsed.data } });
+    revalidatePath("/", "layout");
+    return { ok: true as const };
+  } catch (error) {
+    console.error("[updateLanguageAction]", error);
+    return { ok: false as const, error: "Could not save your language preference. Try again." };
+  }
 }
 
 export async function loadTransactionsAction(filters: txs.TransactionFilters, cursor: string | null) {

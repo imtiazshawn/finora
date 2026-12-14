@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Bot, ChartNoAxesCombined, CircleDollarSign, CreditCard, Lightbulb, Repeat2, Target, WalletCards } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/misc";
+import { requireUser } from "@/server/auth/session";
+import { translate } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: "Financial tools" };
 
@@ -17,7 +19,10 @@ const tools = [
   { href: "/finance/recurring", title: "Recurring expenses", description: "Review detected patterns and manage confirmed payments.", icon: Repeat2, accent: "bg-muted text-muted-foreground" },
 ];
 
-export default function FinanceHomePage() {
+export default async function FinanceHomePage() {
+  const user = await requireUser();
+  const language = user.language === "bn" ? "bn" : "en";
+  const t = (text: string) => translate(text, language);
   return (
     <div>
       <PageHeader title="Financial toolkit" subtitle="Planning tools grounded in your own accounts and transaction history." />
@@ -28,9 +33,9 @@ export default function FinanceHomePage() {
               <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${accent}`}><Icon className="size-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2 text-sm font-semibold">
-                  {title}<ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  {t(title)}<ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{description}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{t(description)}</span>
               </span>
             </Card>
           </Link>

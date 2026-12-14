@@ -5,6 +5,7 @@ import { requireUser } from "@/server/auth/session";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { AppError } from "@/server/services/errors";
 import { todayIn } from "@/lib/dates";
+import { translate } from "@/lib/i18n";
 import {
   debtPaymentSchema,
   financeChatSchema,
@@ -117,21 +118,22 @@ export async function simulateFinanceScenarioAction(input: unknown) {
 export async function askFinanceAssistantAction(input: unknown) {
   const user = await requireUser();
   if (!rateLimit(`finance-chat:${user.id}`, 12, 60_000)) {
-    return { ok: false as const, error: "Please wait a moment before asking again." };
+    return { ok: false as const, error: user.language === "bn" ? "আবার প্রশ্ন করার আগে একটু অপেক্ষা করুন।" : "Please wait a moment before asking again." };
   }
   const parsed = financeChatSchema.safeParse(input);
-  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Enter a question" };
+  if (!parsed.success) return { ok: false as const, error: user.language === "bn" ? "একটি প্রশ্ন লিখুন" : parsed.error.issues[0]?.message ?? "Enter a question" };
   try {
     const result = await askFinancialAssistant({
       userId: user.id,
       today: todayIn(user.timezone),
       question: parsed.data.question,
       history: parsed.data.history,
+      language: user.language === "bn" ? "bn" : "en",
     });
     return { ok: true as const, ...result };
   } catch (error) {
-    if (error instanceof AppError) return { ok: false as const, error: error.message };
+    if (error instanceof AppError) return { ok: false as const, error: translate(error.message, user.language === "bn" ? "bn" : "en") };
     console.error("[askFinanceAssistantAction]", error);
-    return { ok: false as const, error: "The assistant couldn't respond. Please try again." };
+    return { ok: false as const, error: user.language === "bn" ? "সহকারী উত্তর দিতে পারেনি। আবার চেষ্টা করুন।" : "The assistant couldn't respond. Please try again." };
   }
 }

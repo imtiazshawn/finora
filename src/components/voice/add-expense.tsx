@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
+import { bengaliDigits } from "@/lib/i18n";
 import { parseExpensesAction } from "@/app/(app)/add/actions";
 import { saveTransactionsAction } from "@/app/(app)/actions";
 import { DraftRow, draftProblems, type AccountOpt, type CategoryOpt, type Draft } from "@/components/transactions/draft-row";
@@ -32,8 +34,10 @@ function blankDraft(today: string, accounts: AccountOpt[]): Draft {
 
 export function AddExpense({ accounts, categories, today }: { accounts: AccountOpt[]; categories: CategoryOpt[]; today: string }) {
   const router = useRouter();
+  const { language, t } = useLocale();
   const [mode, setMode] = useState<Mode>("ai");
-  const [lang, setLang] = useState<Lang>("bn-BD");
+  const [langOverride, setLangOverride] = useState<Lang | null>(null);
+  const lang = langOverride ?? (language === "bn" ? "bn-BD" : "en-US");
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -50,12 +54,12 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
 
   function extract(source = text) {
     const value = source.trim();
-    if (!value) return setParseError("Say or type what you spent first.");
+    if (!value) return setParseError(t("Say or type what you spent first."));
     if (speech.listening) speech.stop();
     setParseError(null);
     startParsing(async () => {
       const res = await parseExpensesAction(value);
-      if (!res.ok) return setParseError(res.error);
+      if (!res.ok) return setParseError(t(res.error));
       keyRef.current = crypto.randomUUID();
       setShowErrors(false);
       setDrafts(res.drafts);
@@ -72,7 +76,7 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
     if (!drafts) return;
     if (drafts.some((d) => draftProblems(d).length > 0)) {
       setShowErrors(true);
-      toast.error("Fix the highlighted fields first");
+      toast.error(t("Fix the highlighted fields first"));
       return;
     }
     startSaving(async () => {
@@ -84,10 +88,14 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
         })),
       });
       if (res.ok) {
-        toast.success(drafts.length === 1 ? "Transaction saved" : `${drafts.length} transactions saved`);
+        toast.success(drafts.length === 1
+          ? t("Transaction saved")
+          : language === "bn"
+            ? `${bengaliDigits(String(drafts.length), language)}টি লেনদেন সংরক্ষিত হয়েছে`
+            : `${drafts.length} transactions saved`);
         router.push("/dashboard");
       } else if (res.duplicate) {
-        toast.info("Already saved");
+        toast.info(t("Already saved"));
         router.push("/dashboard");
       } else toast.error(res.error);
     });
@@ -102,12 +110,12 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
     return (
       <div className="animate-rise">
         <button onClick={() => setDrafts(null)} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Back
+          <ArrowLeft className="size-4" /> {t("Back")}
         </button>
         <div className="mb-5">
-          <h2 className="text-xl font-semibold tracking-tight">{mode === "ai" ? "Review before saving" : "New transaction"}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{t(mode === "ai" ? "Review before saving" : "New transaction")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "ai" ? "Nothing is saved yet. Check each row — you can edit, add or remove anything." : "Fill in the details and save."}
+            {t(mode === "ai" ? "Nothing is saved yet. Check each row — you can edit, add or remove anything." : "Fill in the details and save.")}
           </p>
         </div>
         <div className="space-y-3">
@@ -121,15 +129,15 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
           onClick={() => setDrafts((all) => [...(all ?? []), blankDraft(today, accounts)])}
           className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-input py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
         >
-          <Plus className="size-4" /> Add another
+          <Plus className="size-4" /> {t("Add another")}
         </button>
         <div className="sticky bottom-[5.5rem] z-10 mt-5 md:bottom-4">
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card/90 p-3 shadow-pop backdrop-blur-xl">
             <p className="pl-2 text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">{readyCount}</span> of {drafts.length} ready
+              <span className="font-semibold text-foreground">{bengaliDigits(String(readyCount), language)}</span> {t("of")} {bengaliDigits(String(drafts.length), language)} {t("ready")}
             </p>
             <Button size="lg" onClick={save} loading={saving} disabled={drafts.length === 0}>
-              <Check className="size-4" /> Confirm &amp; save
+              <Check className="size-4" /> {t("Confirm & save")}
             </Button>
           </div>
         </div>
@@ -140,12 +148,12 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
   // ───────── Capture screen ─────────
   return (
     <div className="animate-rise">
-      <Segmented<Mode> value={mode} onChange={(m) => { setMode(m); setParseError(null); }} options={[{ value: "ai", label: "Speak or type" }, { value: "manual", label: "Manual" }]} className="mb-6 w-full sm:w-auto" />
+      <Segmented<Mode> value={mode} onChange={(m) => { setMode(m); setParseError(null); }} options={[{ value: "ai", label: t("Speak or type") }, { value: "manual", label: t("Manual") }]} className="mb-6 w-full sm:w-auto" />
 
       {mode === "manual" ? (
         <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-card">
-          <p className="text-sm text-muted-foreground">Prefer to fill the fields yourself?</p>
-          <Button className="mt-4" size="lg" onClick={startManual}><Keyboard className="size-4" /> Enter a transaction</Button>
+          <p className="text-sm text-muted-foreground">{t("Prefer to fill the fields yourself?")}</p>
+          <Button className="mt-4" size="lg" onClick={startManual}><Keyboard className="size-4" /> {t("Enter a transaction")}</Button>
         </div>
       ) : (
         <div>
@@ -157,7 +165,7 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
                 onClick={speech.listening ? speech.stop : speech.start}
                 disabled={speech.supported === false || parsing}
                 aria-pressed={speech.listening}
-                aria-label={speech.listening ? "Stop recording" : "Start recording"}
+                aria-label={t(speech.listening ? "Stop recording" : "Start recording")}
                 className={cn(
                   "relative grid size-28 place-items-center rounded-full text-white shadow-pop transition-all duration-200 active:scale-95 disabled:opacity-40",
                   speech.listening ? "bg-danger" : "bg-gradient-to-br from-primary to-[#7c3aed] hover:scale-105",
@@ -167,13 +175,13 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
               </button>
             </div>
             <p className="mt-4 text-sm font-medium" aria-live="polite">
-              {speech.listening ? "Listening… tap to stop" : speech.supported === false ? "Voice isn't available here" : "Tap and speak"}
+              {speech.listening ? t("Listening… tap to stop") : speech.supported === false ? t("Voice isn't available here") : t("Tap and speak")}
             </p>
             <div className="mt-3">
-              <Segmented<Lang> value={lang} onChange={setLang} options={[{ value: "bn-BD", label: "বাংলা" }, { value: "en-US", label: "English" }]} />
+              <Segmented<Lang> value={lang} onChange={setLangOverride} options={[{ value: "bn-BD", label: "বাংলা" }, { value: "en-US", label: "English" }]} />
             </div>
-            {speech.supported === false && <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground">Your browser doesn&apos;t support speech recognition (Chrome and Edge do). Type below instead.</p>}
-            {speech.error && <p role="alert" className="mt-3 max-w-sm text-center text-xs text-danger">{speech.error}</p>}
+            {speech.supported === false && <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground">{t("Your browser doesn't support speech recognition (Chrome and Edge do). Type below instead.")}</p>}
+            {speech.error && <p role="alert" className="mt-3 max-w-sm text-center text-xs text-danger">{t(speech.error)}</p>}
           </div>
 
           <div className="relative">
@@ -181,23 +189,23 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
               ref={textRef}
               value={text + (interim ? (text ? " " : "") + interim : "")}
               onChange={(e) => { setText(e.target.value); setInterim(""); }}
-              placeholder="Or type here — in Bangla, Banglish or English…"
+              placeholder={t("Or type here — in Bangla, Banglish or English…")}
               rows={4}
               maxLength={1500}
               lang={lang === "bn-BD" ? "bn" : "en"}
               className={cn("text-base", interim && "text-muted-foreground")}
-              aria-label="Describe your expenses"
+              aria-label={t("Describe your expenses")}
             />
           </div>
 
           {parseError && <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{parseError}</p>}
 
           <Button size="lg" className="mt-4 w-full" onClick={() => extract()} loading={parsing} disabled={!text.trim() && !interim}>
-            {!parsing && <Sparkles className="size-4" />} {parsing ? "Reading your note…" : "Extract transactions"}
+            {!parsing && <Sparkles className="size-4" />} {parsing ? t("Reading your note…") : t("Extract transactions")}
           </Button>
 
           <div className="mt-8">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Try saying</p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("Try saying")}</p>
             <ul className="space-y-2">
               {EXAMPLES.map((ex) => (
                 <li key={ex}>

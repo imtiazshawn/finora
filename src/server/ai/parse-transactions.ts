@@ -3,7 +3,7 @@ import { z } from "zod";
 import { bnToEnDigits } from "@/lib/money";
 import { addDays, todayIn } from "@/lib/dates";
 import { AppError } from "@/server/services/errors";
-import { groqJson } from "./groq";
+import { aiJson } from "./ai-json";
 import { matchAccount, type MatchableAccount } from "./account-matcher";
 
 export const MAX_TRANSCRIPT = 1500;
@@ -169,7 +169,7 @@ export async function parseTransactionsFromText(input: {
   if (input.accounts.length === 0) throw new AppError("Add at least one account first, so I know where the money moved.");
 
   const today = todayIn(input.timezone);
-  const raw = await groqJson(
+  const raw = await aiJson(
     [
       { role: "system", content: buildSystemPrompt({ today, timezone: input.timezone, accounts: input.accounts, categories: input.categories }) },
       { role: "user", content: text },

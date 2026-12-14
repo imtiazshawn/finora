@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, LayoutDashboard, Mic, Settings, Sparkles, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
 
 const items = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -22,6 +23,7 @@ function useActive() {
 
 export function SidebarNav() {
   const active = useActive();
+  const { t } = useLocale();
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Main">
       {items.map(({ href, label, icon: Icon }) => (
@@ -35,7 +37,7 @@ export function SidebarNav() {
           )}
         >
           <Icon className="size-[18px]" strokeWidth={active(href) ? 2.2 : 1.8} />
-          {label}
+          {t(label)}
         </Link>
       ))}
     </nav>
@@ -43,6 +45,7 @@ export function SidebarNav() {
 }
 
 export function SpeakButtonDesktop() {
+  const { t } = useLocale();
   return (
     <Link
       href="/add"
@@ -52,8 +55,8 @@ export function SpeakButtonDesktop() {
         <Mic className="size-[18px]" />
       </span>
       <span className="text-left leading-tight">
-        <span className="block text-sm font-semibold">Speak an expense</span>
-        <span className="block text-xs opacity-60">Bangla · Banglish · English</span>
+        <span className="block text-sm font-semibold">{t("Speak an expense")}</span>
+        <span className="block text-xs opacity-60">{t("Bangla · Banglish · English")}</span>
       </span>
     </Link>
   );
@@ -61,6 +64,7 @@ export function SpeakButtonDesktop() {
 
 export function BottomNav() {
   const active = useActive();
+  const { t } = useLocale();
   const left = bottomItems.slice(0, 2);
   const right = bottomItems.slice(2);
   const link = ({ href, label, icon: Icon }: (typeof items)[number]) => (
@@ -71,7 +75,7 @@ export function BottomNav() {
       className={cn("flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-medium transition-colors", active(href) ? "text-foreground" : "text-muted-foreground")}
     >
       <Icon className="size-5" strokeWidth={active(href) ? 2.3 : 1.7} />
-      {label}
+      {t(label)}
     </Link>
   );
   return (
@@ -81,7 +85,7 @@ export function BottomNav() {
         <div className="flex flex-1 justify-center">
           <Link
             href="/add"
-            aria-label="Add expense by voice or text"
+            aria-label={t("Add expense by voice or text")}
             className={cn(
               "-mt-6 grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-pop ring-[6px] ring-background transition-transform active:scale-95",
               active("/add") && "scale-95",

@@ -8,6 +8,7 @@ import { InsightsCard } from "@/components/dashboard/insights-card";
 import { requireUser } from "@/server/auth/session";
 import { todayIn } from "@/lib/dates";
 import { getProactiveFinancialInsights } from "@/server/services/finance-queries";
+import { translate } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: "Financial insights" };
 
@@ -19,7 +20,9 @@ const toneStyle = {
 
 export default async function FinancialInsightsPage() {
   const user = await requireUser();
-  const { insights, enoughData } = await getProactiveFinancialInsights(user.id, todayIn(user.timezone));
+  const language = user.language === "bn" ? "bn" : "en";
+  const tr = (value: string) => translate(value, language);
+  const { insights, enoughData } = await getProactiveFinancialInsights(user.id, todayIn(user.timezone), language);
   return (
     <div>
       <PageHeader title="Financial insights" subtitle="Patterns are detected automatically from your recorded transactions and current budgets." />
@@ -27,9 +30,9 @@ export default async function FinancialInsightsPage() {
         <Card className="mb-4">
           <EmptyState
             icon={<Lightbulb className="size-5" />}
-            title={enoughData ? "Nothing needs your attention" : "More history makes this useful"}
-            body={enoughData ? "No notable budget overruns or spending shifts were detected right now." : "Record more income and expenses to unlock meaningful trends. No example data is shown."}
-            action={<Button asChild variant="secondary"><Link href="/add">Add a transaction <ArrowRight className="size-4" /></Link></Button>}
+            title={tr(enoughData ? "Nothing needs your attention" : "More history makes this useful")}
+            body={tr(enoughData ? "No notable budget overruns or spending shifts were detected right now." : "Record more income and expenses to unlock meaningful trends. No example data is shown.")}
+            action={<Button asChild variant="secondary"><Link href="/add">{tr("Add a transaction")} <ArrowRight className="size-4" /></Link></Button>}
           />
         </Card>
       ) : (

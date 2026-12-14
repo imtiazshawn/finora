@@ -1212,6 +1212,7 @@ export const UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   currency: 'currency',
   timezone: 'timezone',
+  language: 'language',
   createdAt: 'createdAt'
 } as const
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
 
 const links = [
   { href: "/finance", label: "Overview" },
@@ -18,8 +19,9 @@ const links = [
 
 export function FinanceNav() {
   const pathname = usePathname();
+  const { t } = useLocale();
   return (
-    <nav aria-label="Financial tools" className="-mx-4 overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0">
+    <nav aria-label={t("Financial tools")} className="-mx-4 overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0">
       <div className="flex min-w-max gap-1 pb-2">
         {links.map(({ href, label }) => {
           const active = pathname === href;
@@ -33,7 +35,7 @@ export function FinanceNav() {
                 active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              {label}
+              {t(label)}
             </Link>
           );
         })}

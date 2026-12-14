@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "db:seed": "tsx scripts/seed-demo-data.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -14,7 +15,8 @@
     "postinstall": "prisma generate",
     "typecheck": "tsc --noEmit",
     "test:ai": "tsx scripts/test-ai.ts",
-    "test": "pnpm test:ledger && pnpm test:ai && pnpm test:finance"
+    "test:ai-provider": "tsx scripts/test-ai-provider.ts",
+    "test": "pnpm test:ledger && pnpm test:ai && pnpm test:ai-provider && pnpm test:finance"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",

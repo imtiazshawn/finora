@@ -4,13 +4,13 @@ import { AppError } from "@/server/services/errors";
 // GROQ_BASE_URL is optional (proxies / local testing); defaults to Groq.
 const endpoint = () => `${process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1"}/chat/completions`;
 
-type Message = { role: "system" | "user"; content: string };
+export type JsonMessage = { role: "system" | "user" | "assistant"; content: string };
 
 /**
  * Calls Groq's OpenAI-compatible chat endpoint in JSON mode and returns the
  * parsed JSON object. Runs server-side only; the key never reaches the browser.
  */
-export async function groqJson(messages: Message[], opts: { maxTokens?: number; temperature?: number } = {}): Promise<unknown> {
+export async function groqJson(messages: JsonMessage[], opts: { maxTokens?: number; temperature?: number } = {}): Promise<unknown> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new AppError("AI is not configured yet. Add GROQ_API_KEY on the server.");
   const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";

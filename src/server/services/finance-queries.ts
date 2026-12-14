@@ -5,6 +5,7 @@ import { addDays, fromDbDate, startOfMonth, toDbDate } from "@/lib/dates";
 import { getPeriodStats } from "@/server/services/analytics";
 import { listAccounts, totalBalance } from "@/server/services/accounts";
 import { prisma } from "@/server/db/prisma";
+import { bengaliDigits, translate, type Language } from "@/lib/i18n";
 import {
   averageFlows,
   calculateBudgetProgress,
@@ -438,7 +439,7 @@ export async function getRecurringExpenseCandidates(userId: string, today: strin
   return candidates.sort((a, b) => b.occurrences - a.occurrences).slice(0, 12);
 }
 
-export async function getProactiveFinancialInsights(userId: string, today: string) {
+export async function getProactiveFinancialInsights(userId: string, today: string, language: Language = "en") {
   const currentMonth = monthKey(today);
   const plan = await getMonthlyBudgetPlan(userId, today, currentMonth);
   const monthStart = startOfMonth(today);
@@ -460,15 +461,19 @@ export async function getProactiveFinancialInsights(userId: string, today: strin
     if (category.progress?.overBudget) {
       insights.push({
         id: `budget-${category.id}`,
-        title: `${category.name} is over budget`,
-        body: `You've spent ৳${category.spent} against a ৳${category.amount} budget this month.`,
+        title: language === "bn" ? `${category.name} বাজেট ছাড়িয়েছে` : `${category.name} is over budget`,
+        body: language === "bn"
+          ? `এই মাসে ৳${bengaliDigits(category.spent, language)} খরচ হয়েছে, যেখানে বাজেট ৳${bengaliDigits(category.amount, language)}।`
+          : `You've spent ৳${category.spent} against a ৳${category.amount} budget this month.`,
         tone: "warning",
       });
     } else if (category.historicalAverage !== "0.00" && D(category.spent).greaterThan(D(category.historicalAverage).times("1.25"))) {
       insights.push({
         id: `increase-${category.id}`,
-        title: `${category.name} spending is rising`,
-        body: `Month-to-date spending is above your recent three-month monthly average of ৳${category.historicalAverage}.`,
+        title: language === "bn" ? `${category.name} খরচ বাড়ছে` : `${category.name} spending is rising`,
+        body: language === "bn"
+          ? `এই মাসের খরচ গত তিন মাসের গড় মাসিক ৳${bengaliDigits(category.historicalAverage, language)} খরচের চেয়ে বেশি।`
+          : `Month-to-date spending is above your recent three-month monthly average of ৳${category.historicalAverage}.`,
         tone: "warning",
       });
     }
@@ -487,8 +492,10 @@ export async function getProactiveFinancialInsights(userId: string, today: strin
     if (values.length >= 5 && row.amount.greaterThan(amountMedian(values).times(3))) {
       insights.push({
         id: `unusual-${row.date.toISOString().slice(0, 10)}-${row.amount.toFixed(2)}`,
-        title: "Unusually large expense",
-        body: `“${row.description || row.category?.name || "Expense"}” is much larger than your usual ${row.category?.name ?? "uncategorized"} transactions.`,
+        title: language === "bn" ? "অস্বাভাবিক বেশি খরচ" : "Unusually large expense",
+        body: language === "bn"
+          ? `“${row.description || row.category?.name || "খরচ"}” আপনার ${row.category?.name ?? "অন্যান্য"} খরচের তুলনায় অনেক বেশি।`
+          : `“${row.description || row.category?.name || "Expense"}” is much larger than your usual ${row.category?.name ?? "uncategorized"} transactions.`,
         tone: "warning",
       });
     }
@@ -497,15 +504,19 @@ export async function getProactiveFinancialInsights(userId: string, today: strin
   if (D(current.income).greaterThan(D(current.expense))) {
     insights.push({
       id: "positive-cash-flow",
-      title: "Cash flow is positive",
-      body: `Income is ahead of expenses by ৳${D(current.income).minus(current.expense).toFixed(2)} so far this month. Consider directing part of the surplus toward a savings goal.`,
+      title: language === "bn" ? "নগদ প্রবাহ ইতিবাচক" : "Cash flow is positive",
+      body: language === "bn"
+        ? `এই মাসে এখন পর্যন্ত আয় খরচের চেয়ে ৳${bengaliDigits(D(current.income).minus(current.expense).toFixed(2), language)} বেশি। উদ্বৃত্তের কিছু অংশ সঞ্চয়ের লক্ষ্যে রাখতে পারেন।`
+        : `Income is ahead of expenses by ৳${D(current.income).minus(current.expense).toFixed(2)} so far this month. Consider directing part of the surplus toward a savings goal.`,
       tone: "positive",
     });
   } else if (D(current.expense).greaterThan(D(previousStats.expense).times("1.2")) && !D(previousStats.expense).isZero()) {
     insights.push({
       id: "month-spend-increase",
-      title: "Spending is ahead of last month",
-      body: `Month-to-date expenses are higher than the same point last month. Review the category breakdown for changes.`,
+      title: language === "bn" ? "গত মাসের তুলনায় খরচ বেশি" : "Spending is ahead of last month",
+      body: language === "bn"
+        ? "গত মাসের একই সময়ের তুলনায় এই মাসে খরচ বেশি। কোন খাতে পরিবর্তন হয়েছে তা পর্যালোচনা করুন।"
+        : "Month-to-date expenses are higher than the same point last month. Review the category breakdown for changes.",
       tone: "warning",
     });
   }
@@ -516,7 +527,7 @@ export async function getProactiveFinancialInsights(userId: string, today: strin
   return { insights: insights.slice(0, 8), enoughData: true };
 }
 
-export async function getFinancialAssistantFacts(userId: string, today: string) {
+export async function getFinancialAssistantFacts(userId: string, today: string, language: Language = "en") {
   const accounts = await listAccounts(userId);
   const thisMonth = await getPeriodStats(userId, startOfMonth(today), today);
   const monthKeys = [-5, -4, -3, -2, -1].map((offset) => offsetMonth(monthKey(today), offset));
@@ -537,27 +548,47 @@ export async function getFinancialAssistantFacts(userId: string, today: string) 
     return id;
   };
 
-  addFact("Current total balance across active accounts", `৳${totalBalance(accounts)}`);
-  for (const account of accounts) addFact(`${account.name} balance`, `৳${account.balance}`);
-  addFact("Income so far this month", `৳${thisMonth.income}`);
-  addFact("Expenses so far this month", `৳${thisMonth.expense}`);
-  addFact("Net cash flow so far this month", `৳${thisMonth.net}`);
-  for (const category of thisMonth.categories.slice(0, 8)) addFact(`This month spent on ${category.name}`, `৳${category.amount}`);
+  addFact(translate("Current total balance across active accounts", language), `৳${bengaliDigits(totalBalance(accounts), language)}`);
+  for (const account of accounts) addFact(`${account.name} ${translate("balance", language)}`, `৳${bengaliDigits(account.balance, language)}`);
+  addFact(translate("Income so far this month", language), `৳${bengaliDigits(thisMonth.income, language)}`);
+  addFact(translate("Expenses so far this month", language), `৳${bengaliDigits(thisMonth.expense, language)}`);
+  addFact(translate("Net cash flow so far this month", language), `৳${bengaliDigits(thisMonth.net, language)}`);
+  for (const category of thisMonth.categories.slice(0, 8)) {
+    addFact(language === "bn" ? `${category.name} খাতে এই মাসের খরচ` : `This month spent on ${category.name}`, `৳${bengaliDigits(category.amount, language)}`);
+  }
   for (const period of periods) {
-    addFact(`${period.month} income`, `৳${period.income}`);
-    addFact(`${period.month} expenses`, `৳${period.expense}`);
-    for (const category of period.categories.slice(0, 5)) addFact(`${period.month} spent on ${category.name}`, `৳${category.amount}`);
+    const periodLabel = language === "bn" ? bengaliDigits(period.month, language) : period.month;
+    addFact(language === "bn" ? `${periodLabel} মাসের আয়` : `${period.month} income`, `৳${bengaliDigits(period.income, language)}`);
+    addFact(language === "bn" ? `${periodLabel} মাসের খরচ` : `${period.month} expenses`, `৳${bengaliDigits(period.expense, language)}`);
+    for (const category of period.categories.slice(0, 5)) {
+      addFact(language === "bn" ? `${periodLabel} মাসে ${category.name} খাতে খরচ` : `${period.month} spent on ${category.name}`, `৳${bengaliDigits(category.amount, language)}`);
+    }
   }
   for (const category of budgets.categories.filter((item) => item.amount)) {
-    addFact(`${category.name} budget this month`, `৳${category.amount}; spent ৳${category.spent}`);
+    addFact(
+      language === "bn" ? `${category.name} খাতের এই মাসের বাজেট` : `${category.name} budget this month`,
+      language === "bn"
+        ? `৳${bengaliDigits(category.amount, language)}; খরচ ৳${bengaliDigits(category.spent, language)}`
+        : `৳${category.amount}; spent ৳${category.spent}`,
+    );
   }
   for (const goal of goals) {
-    addFact(`${goal.name} savings goal progress`, `৳${goal.currentAmount} of ৳${goal.targetAmount}; deadline ${goal.deadline}`);
+    addFact(
+      language === "bn" ? `${goal.name} সঞ্চয় লক্ষ্যের অগ্রগতি` : `${goal.name} savings goal progress`,
+      language === "bn"
+        ? `লক্ষ্য ৳${bengaliDigits(goal.targetAmount, language)}-এর মধ্যে ৳${bengaliDigits(goal.currentAmount, language)}; শেষ তারিখ ${bengaliDigits(goal.deadline, language)}`
+        : `৳${goal.currentAmount} of ৳${goal.targetAmount}; deadline ${goal.deadline}`,
+    );
   }
-  if (debts.totalOutstanding !== "0.00") addFact("Total outstanding debt", `৳${debts.totalOutstanding}`);
-  if (debts.monthlyCommitments !== "0.00") addFact("Scheduled monthly debt payments", `৳${debts.monthlyCommitments}`);
+  if (debts.totalOutstanding !== "0.00")   addFact(translate("Total outstanding debt", language), `৳${bengaliDigits(debts.totalOutstanding, language)}`);
+  if (debts.monthlyCommitments !== "0.00")   addFact(translate("Scheduled monthly debt payments", language), `৳${bengaliDigits(debts.monthlyCommitments, language)}`);
   for (const item of recurring.filter((expense) => expense.active).slice(0, 8)) {
-    addFact(`${item.name} recurring expense`, `৳${item.amount} ${item.frequency.toLowerCase()}; next ${item.nextDate}`);
+    addFact(
+      language === "bn" ? `${item.name} নিয়মিত খরচ` : `${item.name} recurring expense`,
+      language === "bn"
+        ? `৳${bengaliDigits(item.amount, language)} ${translate(item.frequency.toLowerCase(), language)}; পরবর্তী ${bengaliDigits(item.nextDate, language)}`
+        : `৳${item.amount} ${item.frequency.toLowerCase()}; next ${item.nextDate}`,
+    );
   }
   return facts;
 }

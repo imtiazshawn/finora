@@ -5,6 +5,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/misc";
 import { parseMoneyInput } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
 
 export type TxType = "EXPENSE" | "INCOME" | "TRANSFER";
 
@@ -58,6 +59,7 @@ export function DraftRow({
   showErrors?: boolean;
   bare?: boolean;
 }) {
+  const { t } = useLocale();
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => onChange({ ...draft, [k]: v });
   const kindCats = categories.filter((c) => c.kind === (draft.type === "INCOME" ? "INCOME" : "EXPENSE"));
   const id = draft.clientId;
@@ -71,11 +73,11 @@ export function DraftRow({
       <div className="flex items-center justify-between gap-3">
         <Segmented
           value={draft.type}
-          options={TYPE_OPTIONS as unknown as { value: TxType; label: string }[]}
+          options={TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
           onChange={(t) => onChange({ ...draft, type: t, categoryId: null, toAccountId: t === "TRANSFER" ? draft.toAccountId : null })}
         />
         {onRemove && (
-          <button type="button" onClick={onRemove} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger" aria-label="Remove this transaction">
+          <button type="button" onClick={onRemove} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger" aria-label={t("Remove this transaction")}>
             <Trash2 className="size-4" />
           </button>
         )}
@@ -83,7 +85,7 @@ export function DraftRow({
 
       <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
         <div>
-          <Label htmlFor={`${id}-amt`}>Amount (৳)</Label>
+          <Label htmlFor={`${id}-amt`}>{t("Amount (৳)")}</Label>
           <Input
             id={`${id}-amt`}
             inputMode="decimal"
@@ -95,7 +97,7 @@ export function DraftRow({
           />
         </div>
         <div>
-          <Label htmlFor={`${id}-desc`}>Description</Label>
+          <Label htmlFor={`${id}-desc`}>{t("Description")}</Label>
           <Input id={`${id}-desc`} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="e.g. Bus fare" maxLength={200} />
         </div>
       </div>
@@ -103,9 +105,9 @@ export function DraftRow({
       <div className="grid gap-3 sm:grid-cols-2">
         {draft.type !== "TRANSFER" && (
           <div>
-            <Label htmlFor={`${id}-cat`}>Category</Label>
+            <Label htmlFor={`${id}-cat`}>{t("Category")}</Label>
             <Select id={`${id}-cat`} value={draft.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value || null)}>
-              <option value="">Uncategorized</option>
+              <option value="">{t("Uncategorized")}</option>
               {kindCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>
@@ -114,33 +116,33 @@ export function DraftRow({
           {draft.type === "TRANSFER" ? (
             <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
               <div>
-                <Label htmlFor={`${id}-acc`}>From</Label>
+                <Label htmlFor={`${id}-acc`}>{t("From")}</Label>
                 <Select id={`${id}-acc`} value={draft.accountId ?? ""} onChange={(e) => set("accountId", e.target.value || null)} className={cn(accountMissing && "border-warning")}>
-                  <option value="">Choose…</option>
+                  <option value="">{t("Choose…")}</option>
                   {sortedAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </Select>
               </div>
               <ArrowRight className="mb-3 size-4 text-muted-foreground" aria-hidden />
               <div>
-                <Label htmlFor={`${id}-to`}>To</Label>
+                <Label htmlFor={`${id}-to`}>{t("To")}</Label>
                 <Select id={`${id}-to`} value={draft.toAccountId ?? ""} onChange={(e) => set("toAccountId", e.target.value || null)} className={cn(!draft.toAccountId && "border-warning")}>
-                  <option value="">Choose…</option>
+                  <option value="">{t("Choose…")}</option>
                   {sortedAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </Select>
               </div>
             </div>
           ) : (
             <>
-              <Label htmlFor={`${id}-acc`}>{draft.type === "INCOME" ? "Received in" : "Paid from"}</Label>
+              <Label htmlFor={`${id}-acc`}>{t(draft.type === "INCOME" ? "Received in" : "Paid from")}</Label>
               <Select id={`${id}-acc`} value={draft.accountId ?? ""} onChange={(e) => set("accountId", e.target.value || null)} className={cn(accountMissing && "border-warning bg-warning/5")}>
-                <option value="">Choose account…</option>
+                <option value="">{t("Choose account…")}</option>
                 {sortedAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}{candidateIds.has(a.id) ? "  ← possible" : ""}</option>)}
               </Select>
             </>
           )}
         </div>
         <div>
-          <Label htmlFor={`${id}-date`}>Date</Label>
+          <Label htmlFor={`${id}-date`}>{t("Date")}</Label>
           <Input id={`${id}-date`} type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} />
         </div>
       </div>
@@ -150,11 +152,11 @@ export function DraftRow({
       {(draft.issues?.length ?? 0) > 0 && (
         <ul className="space-y-1">
           {draft.issues!.map((m) => (
-            <li key={m} className="flex items-start gap-1.5 text-xs text-warning"><AlertCircle className="mt-px size-3.5 shrink-0" /> {m}</li>
+            <li key={m} className="flex items-start gap-1.5 text-xs text-warning"><AlertCircle className="mt-px size-3.5 shrink-0" /> {t(m)}</li>
           ))}
         </ul>
       )}
-      {problems.length > 0 && <p role="alert" className="text-xs text-danger">{problems.join(" · ")}</p>}
+      {problems.length > 0 && <p role="alert" className="text-xs text-danger">{problems.map(t).join(" · ")}</p>}
     </div>
   );
 

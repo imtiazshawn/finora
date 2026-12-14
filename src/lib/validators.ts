@@ -38,6 +38,7 @@ export const nonNegativeMoney = z
   });
 
 export const isoDate = z.iso.date();
+export const languageSchema = z.enum(["en", "bn"]);
 
 export const accountTypeSchema = z.enum(["CASH", "BANK", "MOBILE_WALLET", "CARD", "OTHER"]);
 export const transactionTypeSchema = z.enum(["EXPENSE", "INCOME", "TRANSFER"]);

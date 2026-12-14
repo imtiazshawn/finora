@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronDown, LogOut, Settings } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/locale-provider";
 
 type ProfileMenuProps = {
   name: string;
@@ -13,11 +16,12 @@ type ProfileMenuProps = {
 
 export function ProfileMenu({ name, email, variant }: ProfileMenuProps) {
   const mobile = variant === "mobile";
+  const { t } = useLocale();
 
   return (
     <details className={cn("group relative", mobile && "ml-auto")}>
       <summary
-        aria-label={mobile ? "Open profile menu" : undefined}
+        aria-label={mobile ? t("Open profile menu") : undefined}
         className={cn(
           "flex cursor-pointer list-none items-center gap-3 rounded-xl transition-colors hover:bg-muted [&::-webkit-details-marker]:hidden",
           mobile ? "gap-2 rounded-full border border-border bg-card p-1.5 pr-2.5 shadow-card" : "px-3 py-2",
@@ -53,15 +57,15 @@ export function ProfileMenu({ name, email, variant }: ProfileMenuProps) {
           className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
         >
           <Settings className="size-4 text-muted-foreground" />
-          Settings
+          {t("Settings")}
         </Link>
         <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-          <span className="text-sm font-medium">Appearance</span>
+          <span className="text-sm font-medium">{t("Appearance")}</span>
           <ThemeToggle />
         </div>
         <form action={logoutAction} className="mt-1 border-t border-border pt-2">
           <Button type="submit" variant="ghost" className="w-full justify-start">
-            <LogOut className="size-4" /> Sign out
+            <LogOut className="size-4" /> {t("Sign out")}
           </Button>
         </form>
       </div>
