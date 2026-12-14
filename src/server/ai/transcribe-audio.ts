@@ -4,6 +4,9 @@ import { AppError } from "@/server/services/errors";
 export type DetectedSpeechLanguage = "en" | "bn" | null;
 
 const endpoint = `${process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1"}/audio/transcriptions`;
+const BENGALI_SCRIPT = /[\u0980-\u09ff]/u;
+const GUJARATI_SCRIPT = /[\u0a80-\u0aff]/u;
+const LATIN_SCRIPT = /[a-z]/iu;
 
 function detectedLanguage(value: string | undefined): DetectedSpeechLanguage {
   const language = value?.toLowerCase();
@@ -12,30 +15,24 @@ function detectedLanguage(value: string | undefined): DetectedSpeechLanguage {
   return null;
 }
 
-export async function transcribeAudio(file: File) {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) throw new AppError("Voice transcription isn't configured on the server.");
-
-  const model = process.env.GROQ_TRANSCRIPTION_MODEL || "whisper-large-v3-turbo";
+async function requestTranscription(file: File, apiKey: string, model: string, language?: string) {
   const form = new FormData();
   form.append("file", file, file.name);
   form.append("model", model);
   form.append("response_format", "verbose_json");
   form.append("temperature", "0");
+  if (language) form.append("language", language);
 
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
-      signal: AbortSignal.timeout(45_000),
-      cache: "no-store",
-    });
-  } catch (error) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+    signal: AbortSignal.timeout(45_000),
+    cache: "no-store",
+  }).catch((error: unknown) => {
     console.error("[groq transcription] network error", error instanceof Error ? error.name : "unknown");
     throw new AppError("Couldn't reach voice transcription. Check your connection and try again.");
-  }
+  });
 
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
@@ -53,5 +50,25 @@ export async function transcribeAudio(file: File) {
   const text = body.text?.trim();
   if (!text) throw new AppError("No speech was detected. Try again or type instead.");
 
-  return { text, language: detectedLanguage(body.language) };
+  return { text, language: body.language };
+}
+
+export async function transcribeAudio(file: File) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new AppError("Voice transcription isn't configured on the server.");
+
+  const model = process.env.GROQ_TRANSCRIPTION_MODEL || "whisper-large-v3-turbo";
+  const automatic = await requestTranscription(file, apiKey, model);
+  const scriptLanguage = BENGALI_SCRIPT.test(automatic.text) ? "bn" : LATIN_SCRIPT.test(automatic.text) ? "en" : null;
+  const language = GUJARATI_SCRIPT.test(automatic.text)
+    ? null
+    : scriptLanguage === "bn" ? "bn" : detectedLanguage(automatic.language) ?? scriptLanguage;
+  if (language) return { text: automatic.text, language };
+
+  console.warn("[voice] automatic detection returned an unsupported language; retrying as Bangla");
+  const bangla = await requestTranscription(file, apiKey, model, "bn");
+  if (detectedLanguage(bangla.language) === "bn" || BENGALI_SCRIPT.test(bangla.text)) {
+    return { text: bangla.text, language: "bn" as const };
+  }
+  throw new AppError("Couldn't recognize Bangla or English. Try speaking clearly and recording again.");
 }

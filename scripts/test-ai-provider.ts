@@ -12,7 +12,8 @@ process.env.GEMINI_API_KEY = "test-gemini-key";
 process.env.GROQ_API_KEY = "test-groq-key";
 delete process.env.GEMINI_MODEL;
 
-let geminiStatus = 200;
+const geminiStatus = 200;
+let groqStatus = 200;
 let calls: string[] = [];
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input);
@@ -22,16 +23,14 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     if (model === "gemini-2.5-flash") {
       return Response.json({ error: { message: "This model is no longer available." } }, { status: 404 });
     }
-  } else {
-    calls.push("groq");
-  }
-  if (url.includes("generativelanguage")) {
     if (geminiStatus !== 200) return Response.json({ error: { message: "mock provider error" } }, { status: geminiStatus });
     const body = JSON.parse(String(init?.body));
     assert.equal(body.generationConfig.responseMimeType, "application/json");
     return Response.json({ candidates: [{ content: { parts: [{ text: '{"answer":"hello"}' }] } }] });
   }
-  return Response.json({ choices: [{ message: { content: '{"answer":"fallback"}' } }] });
+  calls.push("groq");
+  if (groqStatus !== 200) return Response.json({ error: { message: "mock provider error" } }, { status: groqStatus });
+  return Response.json({ choices: [{ message: { content: '{"answer":"groq"}' } }] });
 }) as typeof fetch;
 
 async function main() {
@@ -41,21 +40,27 @@ async function main() {
     { role: "user" as const, content: "Hello" },
   ];
 
+  assert.deepEqual(await aiJson(messages), { answer: "groq" });
+  assert.deepEqual(calls, ["groq"]);
+
+  calls = [];
+  groqStatus = 503;
+  assert.deepEqual(await aiJson(messages), { answer: "hello" });
+  assert.deepEqual(calls, ["groq", "gemini:gemini-3.5-flash-lite"]);
+
+  calls = [];
+  groqStatus = 503;
+  process.env.GEMINI_MODEL = "gemini-2.5-flash";
+  assert.deepEqual(await aiJson(messages), { answer: "hello" });
+  assert.deepEqual(calls, ["groq", "gemini:gemini-2.5-flash", "gemini:gemini-3.5-flash-lite"]);
+
+  calls = [];
+  delete process.env.GROQ_API_KEY;
+  delete process.env.GEMINI_MODEL;
   assert.deepEqual(await aiJson(messages), { answer: "hello" });
   assert.deepEqual(calls, ["gemini:gemini-3.5-flash-lite"]);
 
-  calls = [];
-  geminiStatus = 503;
-  assert.deepEqual(await aiJson(messages), { answer: "fallback" });
-  assert.deepEqual(calls, ["gemini:gemini-3.5-flash-lite", "groq"]);
-
-  calls = [];
-  geminiStatus = 200;
-  process.env.GEMINI_MODEL = "gemini-2.5-flash";
-  assert.deepEqual(await aiJson(messages), { answer: "hello" });
-  assert.deepEqual(calls, ["gemini:gemini-2.5-flash", "gemini:gemini-3.5-flash-lite"]);
-
-  console.log("✔ Gemini preference and Groq fallback tests passed");
+  console.log("✔ Groq preference and Gemini fallback tests passed");
 }
 
 main().catch((error) => {

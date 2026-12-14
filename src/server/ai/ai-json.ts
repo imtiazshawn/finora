@@ -58,22 +58,30 @@ async function geminiJson(messages: JsonMessage[], options: JsonOptions, model: 
 }
 
 export async function aiJson(messages: JsonMessage[], options: JsonOptions = {}): Promise<unknown> {
-  if (process.env.GEMINI_API_KEY) {
+  const gemini = async () => {
+    if (!process.env.GEMINI_API_KEY) throw new AppError("Gemini is not configured.");
     const configuredModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
     try {
       return await geminiJson(messages, options, configuredModel);
     } catch (error) {
       if (error instanceof GeminiHttpError && error.status === 404 && configuredModel !== DEFAULT_GEMINI_MODEL) {
         console.warn("[ai] Configured Gemini model is unavailable; retrying with the current default");
-        try {
-          return await geminiJson(messages, options, DEFAULT_GEMINI_MODEL);
-        } catch {
-          console.warn("[ai] Gemini default model failed; falling back to Groq");
-        }
-      } else {
-        console.warn("[ai] Gemini failed; falling back to Groq");
+        return geminiJson(messages, options, DEFAULT_GEMINI_MODEL);
       }
+      throw error;
+    }
+  };
+
+  if (process.env.GROQ_API_KEY) {
+    try {
+      return await groqJson(messages, options);
+    } catch (error) {
+      if (!process.env.GEMINI_API_KEY) throw error;
+      console.warn("[ai] Groq failed; falling back to Gemini");
+      return gemini();
     }
   }
+
+  if (process.env.GEMINI_API_KEY) return gemini();
   return groqJson(messages, options);
 }

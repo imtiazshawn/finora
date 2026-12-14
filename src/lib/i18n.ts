@@ -437,6 +437,7 @@ const bnApp: Record<string, string> = {
   "No audio recording was received.": "কোনো অডিও রেকর্ডিং পাওয়া যায়নি।",
   "This audio format isn't supported. Please try another browser.": "এই অডিও ফরম্যাট সমর্থিত নয়। অন্য ব্রাউজার দিয়ে চেষ্টা করুন।",
   "Invalid request origin.": "অনুরোধের উৎসটি গ্রহণযোগ্য নয়।",
+  "Couldn't recognize Bangla or English. Try speaking clearly and recording again.": "বাংলা বা ইংরেজি শনাক্ত করা যায়নি। স্পষ্ট করে বলে আবার রেকর্ড করুন।",
   "Audio is sent to the configured AI provider for transcription. Finora doesn't save the audio; only entries you confirm are recorded.": "অডিওটি ট্রান্সক্রিপশনের জন্য কনফিগার করা এআই সেবায় পাঠানো হয়। Finora অডিও সংরক্ষণ করে না; আপনি নিশ্চিত করলেই শুধু লেনদেন রেকর্ড হয়।",
   "Voice audio and chat messages are sent to the configured AI provider; Finora doesn't save them to your account.": "ভয়েস অডিও ও কথোপকথন কনফিগার করা এআই সেবায় পাঠানো হয়; Finora এগুলো আপনার অ্যাকাউন্টে সংরক্ষণ করে না।",
   "Starting microphone…": "মাইক্রোফোন চালু হচ্ছে…",
