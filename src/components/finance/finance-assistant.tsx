@@ -8,6 +8,7 @@ import { Card, EmptyState } from "@/components/ui/misc";
 import { Textarea } from "@/components/ui/input";
 import { useLocale } from "@/components/locale-provider";
 import { useSpeech } from "@/components/voice/use-speech";
+import type { Language } from "@/lib/i18n";
 
 type Fact = { id: string; label: string; value: string };
 type Message = {
@@ -29,22 +30,24 @@ export function FinanceAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [interim, setInterim] = useState("");
+  const [spokenLanguage, setSpokenLanguage] = useState<Language | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const appendSpeech = useCallback((spoken: string) => {
+  const appendSpeech = useCallback((spoken: string, detectedLanguage: Language | null) => {
     setQuestion((current) => `${current.trimEnd()}${current.trim() ? " " : ""}${spoken}`);
+    setSpokenLanguage(detectedLanguage);
   }, []);
-  const speech = useSpeech(language === "bn" ? "bn-BD" : "en-US", appendSpeech, setInterim);
+  const speech = useSpeech(appendSpeech, setInterim);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = `${question} ${interim}`.trim();
-    if (!text || pending) return;
+    if (!text || pending || speech.transcribing) return;
     if (speech.listening) speech.stop();
     setError(null);
     startTransition(async () => {
       const history = messages.map(({ role, content }) => ({ role, content })).slice(-8);
-      const result = await askFinanceAssistantAction({ question: text, history });
+      const result = await askFinanceAssistantAction({ question: text, history, responseLanguage: spokenLanguage ?? language });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -61,6 +64,7 @@ export function FinanceAssistant() {
         },
       ]);
       setQuestion("");
+      setSpokenLanguage(null);
     });
   }
 
@@ -127,8 +131,8 @@ export function FinanceAssistant() {
           placeholder={t("Ask about your spending, balances, budgets, or goals…")}
           maxLength={1000}
           rows={3}
-          lang={language === "bn" ? "bn" : "en"}
-          disabled={pending || speech.listening}
+          lang={(spokenLanguage ?? language) === "bn" ? "bn" : "en"}
+          disabled={pending || speech.listening || speech.transcribing}
           className="min-h-20 border-0 bg-transparent shadow-none focus:ring-0"
         />
         <div className="mt-2 flex items-center justify-between gap-3">
@@ -136,7 +140,7 @@ export function FinanceAssistant() {
             <button
               type="button"
               onClick={speech.listening ? speech.stop : speech.start}
-              disabled={speech.supported === false || pending}
+              disabled={speech.supported === false || pending || speech.starting || speech.transcribing}
               aria-pressed={speech.listening}
               aria-label={speech.listening ? t("Stop recording") : t("Start voice input")}
               title={speech.supported === false ? t("Voice input isn't supported in this browser") : speech.listening ? t("Stop recording") : t("Start voice input")}
@@ -146,10 +150,13 @@ export function FinanceAssistant() {
             </button>
             <p className="hidden text-xs text-muted-foreground sm:block">{t("Answers use only verified figures from your account.")}</p>
           </div>
-          <Button type="submit" size="sm" disabled={!question.trim() && !interim} loading={pending}><Send className="size-4" /> {t("Ask")}</Button>
+          <Button type="submit" size="sm" disabled={(!question.trim() && !interim) || speech.starting || speech.listening || speech.transcribing} loading={pending}><Send className="size-4" /> {t("Ask")}</Button>
         </div>
+        {speech.starting && <p className="mt-2 text-xs text-primary" aria-live="polite">{t("Starting microphone…")}</p>}
+        {speech.transcribing && <p className="mt-2 text-xs text-primary" aria-live="polite">{t("Transcribing audio…")}</p>}
         {speech.listening && <p className="mt-2 text-xs text-primary" aria-live="polite">{t("Listening… tap the microphone to stop")}</p>}
         {speech.supported === false && <p className="mt-2 text-xs text-muted-foreground">{t("Voice input isn't supported in this browser. You can type instead.")}</p>}
+        <p className="mt-2 text-xs text-muted-foreground">{t("Voice audio and chat messages are sent to the configured AI provider; Finora doesn't save them to your account.")}</p>
       </form>
     </div>
   );

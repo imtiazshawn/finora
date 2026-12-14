@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test:ai": "tsx scripts/test-ai.ts",
     "test:ai-provider": "tsx scripts/test-ai-provider.ts",
-    "test": "pnpm test:ledger && pnpm test:ai && pnpm test:ai-provider && pnpm test:finance"
+    "test:voice-transcription": "tsx scripts/test-voice-transcription.ts",
+    "test": "pnpm test:ledger && pnpm test:ai && pnpm test:ai-provider && pnpm test:voice-transcription && pnpm test:finance"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",

@@ -122,18 +122,19 @@ export async function askFinanceAssistantAction(input: unknown) {
   }
   const parsed = financeChatSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: user.language === "bn" ? "একটি প্রশ্ন লিখুন" : parsed.error.issues[0]?.message ?? "Enter a question" };
+  const responseLanguage = parsed.data.responseLanguage ?? (user.language === "bn" ? "bn" : "en");
   try {
     const result = await askFinancialAssistant({
       userId: user.id,
       today: todayIn(user.timezone),
       question: parsed.data.question,
       history: parsed.data.history,
-      language: user.language === "bn" ? "bn" : "en",
+      language: responseLanguage,
     });
     return { ok: true as const, ...result };
   } catch (error) {
-    if (error instanceof AppError) return { ok: false as const, error: translate(error.message, user.language === "bn" ? "bn" : "en") };
+    if (error instanceof AppError) return { ok: false as const, error: translate(error.message, responseLanguage) };
     console.error("[askFinanceAssistantAction]", error);
-    return { ok: false as const, error: user.language === "bn" ? "সহকারী উত্তর দিতে পারেনি। আবার চেষ্টা করুন।" : "The assistant couldn't respond. Please try again." };
+    return { ok: false as const, error: responseLanguage === "bn" ? "সহকারী উত্তর দিতে পারেনি। আবার চেষ্টা করুন।" : "The assistant couldn't respond. Please try again." };
   }
 }

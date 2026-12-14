@@ -21,7 +21,6 @@ const EXAMPLES = [
   "Paid 450 for lunch from cash and received 25000 salary in bank",
 ];
 
-type Lang = "bn-BD" | "en-US";
 type Mode = "ai" | "manual";
 
 function blankDraft(today: string, accounts: AccountOpt[]): Draft {
@@ -36,8 +35,6 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
   const router = useRouter();
   const { language, t } = useLocale();
   const [mode, setMode] = useState<Mode>("ai");
-  const [langOverride, setLangOverride] = useState<Lang | null>(null);
-  const lang = langOverride ?? (language === "bn" ? "bn-BD" : "en-US");
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -50,7 +47,7 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const appendFinal = useCallback((t: string) => setText((prev) => (prev ? prev.replace(/\s+$/, "") + " " : "") + t), []);
-  const speech = useSpeech(lang, appendFinal, setInterim);
+  const speech = useSpeech(appendFinal, setInterim);
 
   function extract(source = text) {
     const value = source.trim();
@@ -163,7 +160,7 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
               <button
                 type="button"
                 onClick={speech.listening ? speech.stop : speech.start}
-                disabled={speech.supported === false || parsing}
+                disabled={speech.supported === false || parsing || speech.starting || speech.transcribing}
                 aria-pressed={speech.listening}
                 aria-label={t(speech.listening ? "Stop recording" : "Start recording")}
                 className={cn(
@@ -175,13 +172,11 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
               </button>
             </div>
             <p className="mt-4 text-sm font-medium" aria-live="polite">
-              {speech.listening ? t("Listening… tap to stop") : speech.supported === false ? t("Voice isn't available here") : t("Tap and speak")}
+              {speech.transcribing ? t("Transcribing audio…") : speech.starting ? t("Starting microphone…") : speech.listening ? t("Listening… tap to stop") : speech.supported === false ? t("Voice isn't available here") : t("Tap and speak")}
             </p>
-            <div className="mt-3">
-              <Segmented<Lang> value={lang} onChange={setLangOverride} options={[{ value: "bn-BD", label: "বাংলা" }, { value: "en-US", label: "English" }]} />
-            </div>
-            {speech.supported === false && <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground">{t("Your browser doesn't support speech recognition (Chrome and Edge do). Type below instead.")}</p>}
+            {speech.supported === false && <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground">{t("Your browser doesn't support audio recording for voice input. Type below instead.")}</p>}
             {speech.error && <p role="alert" className="mt-3 max-w-sm text-center text-xs text-danger">{t(speech.error)}</p>}
+            <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground">{t("Audio is sent to the configured AI provider for transcription. Finora doesn't save the audio; only entries you confirm are recorded.")}</p>
           </div>
 
           <div className="relative">
@@ -192,7 +187,7 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
               placeholder={t("Or type here — in Bangla, Banglish or English…")}
               rows={4}
               maxLength={1500}
-              lang={lang === "bn-BD" ? "bn" : "en"}
+              lang={language === "bn" ? "bn" : "en"}
               className={cn("text-base", interim && "text-muted-foreground")}
               aria-label={t("Describe your expenses")}
             />
@@ -200,7 +195,7 @@ export function AddExpense({ accounts, categories, today }: { accounts: AccountO
 
           {parseError && <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{parseError}</p>}
 
-          <Button size="lg" className="mt-4 w-full" onClick={() => extract()} loading={parsing} disabled={!text.trim() && !interim}>
+          <Button size="lg" className="mt-4 w-full" onClick={() => extract()} loading={parsing} disabled={(!text.trim() && !interim) || speech.starting || speech.listening || speech.transcribing}>
             {!parsing && <Sparkles className="size-4" />} {parsing ? t("Reading your note…") : t("Extract transactions")}
           </Button>
 

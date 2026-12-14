@@ -71,6 +71,8 @@ Return ONLY a JSON object: {"transactions": [ ... ]}. One element per separate p
 
 Rules:
 - Spending money = "expense". Receiving money (salary, বেতন, got paid, পেয়েছি) = "income". Moving money between the user's own accounts (e.g. cash থেকে বিকাশে পাঠিয়েছি, cash out) = "transfer".
+- Parse each action separately and keep the order spoken. "Transfer 1000 from my bank to bKash, then spend 850 on a parcel with bKash" is a 1000 transfer from bank to bKash followed by an 850 expense from bKash. A transfer is not itself an expense or income.
+- The amount may come before or after the account names: "transfer from my bank 1000 to bKash" still means a 1000 transfer from bank to bKash.
 - Understand Bengali digits (০-৯) and Bengali number words. Examples: এক=1, দুই=2, তিন=3, চার=4, পাঁচ=5, ছয়=6, সাত=7, আট=8, নয়=9, দশ=10, বিশ=20, ত্রিশ=30, চল্লিশ=40, পঞ্চাশ=50, ষাট=60, সত্তর=70, আশি=80, নব্বই=90, একশ/একশো=100, দেড়শ=150, দুইশ=200, আড়াইশ=250, তিনশ=300, সাড়ে তিনশ=350, পাঁচশ=500, হাজার=1000, দেড় হাজার=1500, আড়াই হাজার=2500, লাখ=100000. "সাড়ে X" means X plus a half. Banglish: "dosh taka"=10, "ek sho"=100, "pochishh"=25, "ek hajar"=1000.
 - Never invent an amount. If the user gave no amount for something, set amount to null.
 - "account_mentioned" must be the user's own words. Do not translate or normalize them. If the user gave no account for a payment, use null — do not carry an account over from another item unless they clearly said "same" / "ওই একই".

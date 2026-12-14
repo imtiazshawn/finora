@@ -24,7 +24,7 @@ const acc = (id: string, name: string, type: string) => ({ id, name, type });
 async function main() {
   const { parseTransactionsFromText } = await import("../src/server/ai/parse-transactions");
   const { matchAccount } = await import("../src/server/ai/account-matcher");
-  const accounts = [acc("a-cash", "Cash", "CASH"), acc("a-bkash", "bKash", "MOBILE_WALLET"), acc("a-nagad", "Nagad", "MOBILE_WALLET")];
+  const accounts = [acc("a-cash", "Cash", "CASH"), acc("a-bkash", "bKash", "MOBILE_WALLET"), acc("a-nagad", "Nagad", "MOBILE_WALLET"), acc("a-bank", "City Bank", "BANK")];
   const run = (text: string, accs = accounts) => parseTransactionsFromText({ text, timezone: "Asia/Dhaka", accounts: accs, categories });
 
   // 1. The spec example.
@@ -88,6 +88,22 @@ async function main() {
   assert.notEqual(d[0].date, "2099-01-01");
 
   // 6. Transfers.
+  nextReply = { transactions: [
+    { type: "transfer", amount: 1000, description: "Transfer to bKash", account_mentioned: "bank", to_account_mentioned: "bKash" },
+    { type: "expense", amount: 850, description: "Parcel", category: "Other", account_mentioned: "bKash" },
+  ] };
+  const configuredGroqModel = process.env.GROQ_MODEL;
+  process.env.GROQ_MODEL = "openai/gpt-oss-120b";
+  d = await run("I first transfer from my bank 1000 to bKash, then spend 850 on a parcel with bKash.");
+  if (configuredGroqModel === undefined) delete process.env.GROQ_MODEL;
+  else process.env.GROQ_MODEL = configuredGroqModel;
+  assert.deepEqual(d.map((transaction) => [transaction.type, transaction.amount, transaction.accountId, transaction.toAccountId]), [
+    ["TRANSFER", "1000.00", "a-bank", "a-bkash"],
+    ["EXPENSE", "850.00", "a-bkash", null],
+  ]);
+  assert.equal(lastBody.reasoning_format, "hidden");
+  assert.match(lastBody.messages[0].content, /A transfer is not itself an expense or income/);
+
   nextReply = { transactions: [
     { type: "transfer", amount: 500, account_mentioned: "ক্যাশ", to_account_mentioned: "বিকাশ" },
     { type: "transfer", amount: 500, account_mentioned: "bkash", to_account_mentioned: "bKash" },

@@ -425,6 +425,22 @@ const bnApp: Record<string, string> = {
   "Loading page…": "পৃষ্ঠা লোড হচ্ছে…",
   "Loading financial tools": "আর্থিক টুল লোড হচ্ছে",
   "Loading financial tools…": "আর্থিক টুল লোড হচ্ছে…",
+  "Transcribing audio…": "অডিও থেকে লেখা তৈরি হচ্ছে…",
+  "Voice recording failed. Try again or type instead.": "ভয়েস রেকর্ড করা যায়নি। আবার চেষ্টা করুন অথবা লিখে দিন।",
+  "No speech was detected. Try again or type instead.": "কোনো কথা শনাক্ত হয়নি। আবার চেষ্টা করুন অথবা লিখে দিন।",
+  "Audio recording is too large. Please record a shorter clip.": "অডিও রেকর্ডিংটি বেশি বড়। সংক্ষিপ্ত করে আবার রেকর্ড করুন।",
+  "Speech transcription failed. Please try again or type instead.": "কথা থেকে লেখা তৈরি করা যায়নি। আবার চেষ্টা করুন অথবা লিখে দিন।",
+  "Voice transcription isn't configured on the server.": "সার্ভারে ভয়েস ট্রান্সক্রিপশন কনফিগার করা নেই।",
+  "Couldn't reach voice transcription. Check your connection and try again.": "ভয়েস ট্রান্সক্রিপশন সেবায় সংযোগ করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+  "The voice transcription service rejected the API key.": "ভয়েস ট্রান্সক্রিপশন সেবা API key গ্রহণ করেনি।",
+  "Voice transcription is busy. Please try again in a moment.": "ভয়েস ট্রান্সক্রিপশন সেবা ব্যস্ত। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+  "No audio recording was received.": "কোনো অডিও রেকর্ডিং পাওয়া যায়নি।",
+  "This audio format isn't supported. Please try another browser.": "এই অডিও ফরম্যাট সমর্থিত নয়। অন্য ব্রাউজার দিয়ে চেষ্টা করুন।",
+  "Invalid request origin.": "অনুরোধের উৎসটি গ্রহণযোগ্য নয়।",
+  "Audio is sent to the configured AI provider for transcription. Finora doesn't save the audio; only entries you confirm are recorded.": "অডিওটি ট্রান্সক্রিপশনের জন্য কনফিগার করা এআই সেবায় পাঠানো হয়। Finora অডিও সংরক্ষণ করে না; আপনি নিশ্চিত করলেই শুধু লেনদেন রেকর্ড হয়।",
+  "Voice audio and chat messages are sent to the configured AI provider; Finora doesn't save them to your account.": "ভয়েস অডিও ও কথোপকথন কনফিগার করা এআই সেবায় পাঠানো হয়; Finora এগুলো আপনার অ্যাকাউন্টে সংরক্ষণ করে না।",
+  "Starting microphone…": "মাইক্রোফোন চালু হচ্ছে…",
+  "Your browser doesn't support audio recording for voice input. Type below instead.": "আপনার ব্রাউজারে ভয়েস ইনপুট রেকর্ডিং সমর্থিত নয়। নিচে লিখুন।",
 };
 
 export function translate(text: string, language: Language): string {

@@ -156,6 +156,7 @@ export const financeChatSchema = z.object({
     role: z.enum(["user", "assistant"]),
     content: z.string().trim().min(1).max(1000),
   })).max(8).default([]),
+  responseLanguage: languageSchema.optional(),
 });
 
 export const financeSimulationSchema = z.object({
